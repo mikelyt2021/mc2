@@ -1,5 +1,7 @@
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.BasicStroke;
+import java.awt.Stroke;
 import java.awt.image.BufferStrategy;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,6 +45,7 @@ public class Renderer {
             ChunkMesh.Face face = faces.get(i);
             drawFace(g, state, face);
         }
+        drawSelectionOutline(g, game, state);
         game.entities.render(g, game.camera, w, h);
         game.particles.render(g, game.camera, w, h);
         game.hud.render(g, game, w, h);
@@ -143,6 +146,65 @@ public class Renderer {
         double dy = c.y - y;
         double dz = c.z - z;
         return dx * dx + dy * dy + dz * dz;
+    }
+
+    private void drawSelectionOutline(Graphics2D g, Game game, RenderState s) {
+        if (game.screen != Game.Screen.GAME) {
+            return;
+        }
+        MathUtils.Vec3 origin = new MathUtils.Vec3(s.cam.x, s.cam.y, s.cam.z);
+        RaycastResult hit = game.raycast.cast(game.world, origin, s.cam.forward(), 6.0);
+        if (!hit.hit) {
+            return;
+        }
+
+        double minX = hit.x - 0.002;
+        double minY = hit.y - 0.002;
+        double minZ = hit.z - 0.002;
+        double maxX = hit.x + 1.002;
+        double maxY = hit.y + 1.002;
+        double maxZ = hit.z + 1.002;
+        double[][] corners = {
+            {minX, minY, minZ}, {maxX, minY, minZ}, {maxX, maxY, minZ}, {minX, maxY, minZ},
+            {minX, minY, maxZ}, {maxX, minY, maxZ}, {maxX, maxY, maxZ}, {minX, maxY, maxZ}
+        };
+        int[][] screen = new int[8][2];
+        for (int i = 0; i < corners.length; i++) {
+            if (!project(s, corners[i][0], corners[i][1], corners[i][2], screen[i])) {
+                return;
+            }
+        }
+
+        int[][] edges = {
+            {0, 1}, {1, 2}, {2, 3}, {3, 0},
+            {4, 5}, {5, 6}, {6, 7}, {7, 4},
+            {0, 4}, {1, 5}, {2, 6}, {3, 7}
+        };
+        Stroke oldStroke = g.getStroke();
+        g.setColor(Color.BLACK);
+        g.setStroke(new BasicStroke(2.0f));
+        for (int[] edge : edges) {
+            int[] a = screen[edge[0]];
+            int[] b = screen[edge[1]];
+            g.drawLine(a[0], a[1], b[0], b[1]);
+        }
+        g.setStroke(oldStroke);
+    }
+
+    private static boolean project(RenderState s, double x, double y, double z, int[] out) {
+        double dx = x - s.cam.x;
+        double dy = y - s.cam.y;
+        double dz = z - s.cam.z;
+        double xz = dx * s.cosYaw - dz * s.sinYaw;
+        double zz = dx * s.sinYaw + dz * s.cosYaw;
+        double yy = dy * s.cosPitch - zz * s.sinPitch;
+        double z2 = dy * s.sinPitch + zz * s.cosPitch;
+        if (z2 <= 0.05 || z2 > s.far) {
+            return false;
+        }
+        out[0] = (int) (s.halfW + xz / z2 * s.scale);
+        out[1] = (int) (s.halfH - yy / z2 * s.scale);
+        return true;
     }
 
     private static boolean chunkInView(RenderState s, int cx, int cz) {

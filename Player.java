@@ -50,7 +50,7 @@ public class Player extends Entity {
         }
         InputHandler input = game.input;
         yaw -= input.consumeMouseDX() * game.options.mouseSensitivity * 0.0025;
-        pitch -= input.consumeMouseDY() * game.options.mouseSensitivity * 0.0025;
+        pitch += input.consumeMouseDY() * game.options.mouseSensitivity * 0.0025;
         pitch = MathUtils.clamp(pitch, -1.54, 1.54);
         if (input.consumeFlyToggle()) {
             flying = !flying;

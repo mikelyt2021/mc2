@@ -31,7 +31,7 @@ public class Camera {
      */
     public MathUtils.Vec3 forward() {
         double cp = Math.cos(pitch);
-        return new MathUtils.Vec3(-Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp).normalize();
+        return new MathUtils.Vec3(-Math.sin(yaw) * cp, -Math.sin(pitch), Math.cos(yaw) * cp).normalize();
     }
 
     /**
